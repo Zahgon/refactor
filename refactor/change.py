@@ -11,11 +11,6 @@ from refactor.common import _FileInfo
 
 @dataclass
 class Change:
-    """The result of a transformation in the bound file.
-
-    Includes both the original source code, and the transformed
-    variant.
-    """
 
     file_info: _FileInfo
     original_source: str
@@ -49,7 +44,4 @@ class Change:
 
     @property
     def file(self) -> Path:
-        """Returns the bound file."""
-        if self.file_info.path is None:
-            raise ValueError("Change expects a valid file")
-        return self.file_info.path
+        pass

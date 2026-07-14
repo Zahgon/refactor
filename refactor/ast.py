@@ -53,16 +53,11 @@ class Lines(UserList[StringType]):
 
     @cached_property
     def _newline_type(self) -> str:
-        """Guess the used newline type."""
-        return os.linesep if self.lines[-1].endswith(os.linesep) else "\n"
+        pass
 
 
 @dataclass
 class SourceSegment(UserString):
-    """Adapter for holding a line of source code that can be sliced
-    with AST-native column offsets. Internally on every partitioning
-    operation, the offsets will be assumed as UTF-8 encoded byte
-    offsets (which is the default Refactor operates on)."""
 
     data: str
     encoding: str = DEFAULT_ENCODING
@@ -72,10 +67,6 @@ class SourceSegment(UserString):
         if isinstance(index, slice):
             view = raw_line[index].decode(encoding=self.encoding)
         else:
-            # Using a direct index here (e.g. a[1]) would cause bytes to return an
-            # integer (on some cases), but we want to deal with strings so this path
-            # re-implements the direct indexing as slicing (e.g. a[1] is a[1:2], with
-            # error handling).
             direct_index = operator.index(index)
             view = raw_line[direct_index : direct_index + 1].decode(
                 encoding=self.encoding
@@ -90,7 +81,6 @@ def split_lines(source: str, *, encoding: str | None = None) -> Lines:
     """Split the given source code into lines and
     return a list-like object (:py:class:`refactor.ast.Lines`)."""
 
-    # TODO: https://github.com/python/cpython/blob/83d1430ee5b8008631e7f2a75447e740eed065c1/Lib/ast.py#L299-L321
 
     lines = source.splitlines(keepends=True)
     if encoding is not None:
@@ -108,8 +98,6 @@ class Unparser(Protocol):
 
 
 class BaseUnparser(ast._Unparser):  # type: ignore
-    """A public :py:class:`ast._Unparser` API that can
-    be used to customize the AST re-synthesis process."""
 
     source: str | None
 
@@ -122,21 +110,14 @@ class BaseUnparser(ast._Unparser):  # type: ignore
 
     @cached_property
     def tokens(self) -> tuple[tokenize.TokenInfo, ...]:
-        buffer = io.StringIO(self.source)
-        token_stream = tokenize.generate_tokens(buffer.readline)
-        return tuple(token_stream)
+        pass
 
     @contextmanager
     def indented(self) -> Generator[None, None, None]:
-        self._indent += 1
-        yield
-        self._indent -= 1
+        pass
 
 
 class PreciseUnparser(BaseUnparser):
-    """A more precise version of the default unparser,
-    with various improvements such as comment handling
-    for major statements and child node recovery."""
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         self._visited_comment_lines: set[int] = set()
@@ -151,15 +132,6 @@ class PreciseUnparser(BaseUnparser):
             super().traverse(node)
 
     def maybe_retrieve(self, node: ast.AST) -> bool:
-        # Process:
-        #   - Check whether the unparser has access to the
-        #     current source code.
-        #   - Check whether the given node is an expression
-        #     or statement.
-        #   - Try retrieving the source segment
-        #   - If that succeeds, try parsing that segment
-        #   - Ensure the ASTs are identical
-        #   - Write-off the original source
 
         if self.source is None:
             return False
@@ -187,8 +159,6 @@ class PreciseUnparser(BaseUnparser):
         retrieved_node: ast.AST
         [retrieved_node] = tree.body
 
-        # If this is a pure expression, then unpack
-        # the actual value.
         if isinstance(node, ast.expr) and isinstance(retrieved_node, ast.Expr):
             retrieved_node = retrieved_node.value
 
@@ -205,8 +175,6 @@ class PreciseUnparser(BaseUnparser):
             comment_begin: int,
         ) -> None:
             if line_no in self._visited_comment_lines:
-                # We have already written this comment as the
-                # end of another node. No need to re-write it.
                 return
 
             self.fill()
@@ -217,8 +185,6 @@ class PreciseUnparser(BaseUnparser):
         lines = self.source.splitlines()
         node_start, node_end = node.lineno - 1, cast(int, node.end_lineno)
 
-        # Collect comments in the reverse order, so we can properly
-        # identify the end of the current comment block.
         preceding_comments = []
         for offset, line in enumerate(reversed(lines[:node_start])):
             comment_begin = line.find("#")

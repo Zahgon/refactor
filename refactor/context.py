@@ -15,11 +15,6 @@ from refactor.ast import UNPARSER_BACKENDS, BaseUnparser
 
 @dataclass
 class Configuration:
-    """Configuration settings for a refactoring session.
-
-    unparser: precise, fast, or a `BaseUnparser` subclass.
-    debug_mode: whether to output more debug information.
-    """
 
     unparser: str | type[BaseUnparser] = "precise"
     debug_mode: bool = False
@@ -54,9 +49,6 @@ def _resolve_dependencies(
 
 @dataclass
 class Context:
-    """The knowledge base of the currently processed module. Includes
-    the original source code, the full AST, as well as the all the representatives.
-    """
 
     source: str
     tree: ast.AST
@@ -109,7 +101,6 @@ class Context:
         return unparser.unparse(node)  # type: ignore
 
     def __getitem__(self, key: str) -> Representative:
-        # For built-in representatives, we can automatically import them.
         if key in _BUILTIN_REPRESENTATIVES:
             self._import_dependencies(
                 _resolve_dependencies([_BUILTIN_REPRESENTATIVES[key]])
@@ -137,12 +128,11 @@ class Context:
 
     @property
     def file(self) -> Path | None:
-        return self.file_info.path
+        pass
 
 
 @dataclass
 class Representative:
-    """A tree-scoped metadata collector."""
 
     context_providers: ClassVar[tuple[type[Representative], ...]] = ()
 
@@ -150,22 +140,10 @@ class Representative:
 
     @cached_property
     def name(self) -> str:
-        """Name of the representative (to be used when accessing
-        from the scope). By default, it is the snake case version
-        of the class' name."""
-
-        self_type = type(self)
-        if self_type is Representative:
-            return "<base>"
-        else:
-            return common.pascal_to_snake(self_type.__name__)
+        pass
 
 
 class Ancestry(Representative):
-    """
-    A context provider that helps you to backtrack nodes
-    using their ancestral chain in AST.
-    """
 
     def _marked(self, node: ast.AST) -> bool:
         return hasattr(node, "parent")
@@ -211,14 +189,10 @@ class Ancestry(Representative):
             cursor = parent
 
     def get_parent(self, node: ast.AST) -> ast.AST | None:
-        """Return the parent AST node of the given `node`."""
-        _, parent = self.infer(node)
-        return parent
+        pass
 
     def get_parents(self, node: ast.AST) -> Iterable[ast.AST]:
-        """Recursively yield all the parent AST nodes of the given `node`."""
-        for _, parent in self.traverse(node):
-            yield parent
+        pass
 
 
 class ScopeType(Enum):
@@ -238,8 +212,6 @@ class ScopeInfo(common._Singleton):
         yield self
 
         cursor: ScopeInfo = self
-        # TODO: implement a more fine grained scope resolution with support
-        # for nested comprehensions.
         while cursor := cursor.parent:  # type: ignore
             if cursor.scope_type in (ScopeType.FUNCTION, ScopeType.GLOBAL):
                 yield cursor
@@ -268,91 +240,20 @@ class ScopeInfo(common._Singleton):
 
     @cached_property
     def definitions(self) -> dict[str, list[ast.AST]]:
-        """Return all the definitions made inside this scope.
-
-        .. note::
-            It doesn't include definitions made in child scopes.
-        """
-
-        local_definitions: DefaultDict[str, list[ast.AST]] = defaultdict(list)
-        for node in common.walk_scope(self.node):
-            if isinstance(node, ast.Assign):
-                # a, b = c = 1
-                for target in node.targets:
-                    for identifier in common.unpack_lhs(target):
-                        local_definitions[identifier].append(node)
-            elif isinstance(node, ast.AnnAssign) and node.value:
-                # a: int = 1
-                for identifier in common.unpack_lhs(node.target):
-                    local_definitions[identifier].append(node)
-            elif isinstance(node, ast.AugAssign):
-                # a += 1
-                for identifier in common.unpack_lhs(node.target):
-                    local_definitions[identifier].append(node)
-            elif isinstance(node, ast.NamedExpr):
-                # (a := b)
-                local_definitions[node.target.id].append(node)
-            elif isinstance(node, ast.excepthandler):
-                # except Something as err: ...
-                if node.name is not None:
-                    local_definitions[node.name].append(node)
-            elif isinstance(node, (ast.Import, ast.ImportFrom)):
-                # import something
-                for alias in node.names:
-                    local_definitions[alias.name].append(node)
-            elif isinstance(node, (ast.With, ast.AsyncWith)):
-                # with x as (y, z): ...
-                for item in node.items:
-                    if item.optional_vars:
-                        for identifier in common.unpack_lhs(item.optional_vars):
-                            local_definitions[identifier].append(node)
-            elif isinstance(node, (ast.For, ast.AsyncFor, ast.comprehension)):
-                # for a, b in c: ...
-                for identifier in common.unpack_lhs(node.target):
-                    local_definitions[identifier].append(node)
-            elif isinstance(
-                node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
-            ):
-                # def something(): ...
-                local_definitions[node.name].append(node)
-            elif isinstance(node, ast.arg):
-                local_definitions[node.arg].append(node)
-
-        return dict(local_definitions)
+        pass
 
     @cached_property
     def name(self) -> str:
-        """Return the name of this scope."""
-        if self.scope_type is ScopeType.GLOBAL:
-            return "<global>"
-
-        parts = []
-
-        if hasattr(self.node, "name"):
-            parts.append(self.node.name)
-        elif isinstance(self.node, ast.Lambda):
-            parts.append("<lambda>")
-        else:
-            parts.append("<" + type(self.node).__name__.lower() + ">")
-
-        if self.parent is not None and self.parent.scope_type is not ScopeType.GLOBAL:
-            if self.parent.scope_type is ScopeType.FUNCTION:
-                parts.append("<locals>")
-            parts.append(self.parent.name)
-
-        return ".".join(reversed(parts))
+        pass
 
 
 class Scope(Representative):
-    """A context provider for working with semantical Python
-    scopes."""
 
     context_providers = (Ancestry,)
 
     @cached_property
     def global_scope(self) -> ScopeInfo:
-        """Return the global scope for the current module."""
-        return ScopeInfo(self.context.tree, ScopeType.GLOBAL, None)
+        pass
 
     def resolve(self, node: ast.AST) -> ScopeInfo:
         """Return the scope record of the given `node`."""

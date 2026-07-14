@@ -9,7 +9,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import ClassVar, NoReturn
 
-# TODO: remove the deprecated aliases on 1.0.0
 from refactor.actions import (  # unimport:skip
     Action,
     BaseAction,
@@ -62,7 +61,6 @@ class Rule:
 
 @dataclass
 class Session:
-    """A refactoring session that consists of a set of rules and a configuration."""
 
     rules: list[type[Rule]] = field(default_factory=list)
     config: Configuration = field(default_factory=Configuration)
@@ -103,12 +101,6 @@ class Session:
         source_code: str,
         actions: Iterator[BaseAction],
     ) -> str:
-        # Compute the path of the current node (against the starting tree).
-        #
-        # Adjust this path with the knowledge from the previously applied
-        # actions.
-        #
-        # Use the path to find the correct node in the new tree.
 
         from refactor.internal.graph_access import AccessFailure, GraphPath
 
@@ -117,19 +109,10 @@ class Session:
         for action in actions:
             input_node, stack_effect = action._stack_effect()
 
-            # We compute each path against the initial revision of the tree
-            # since the rule who is producing them doesn't have access to the
-            # temporary trees we generate on the fly.
             path = GraphPath.backtrack_from(rule.context, input_node)
 
-            # And due to this, some actions might have altered the tree in a
-            # way that makes the path as is invalid. For ensuring that the path
-            # now reflects the current state of the tree, we apply all the shifts
-            # that the previous actions have caused.
             path = path.shift(shifts)
 
-            # With the updated path, we can now find the same node in the new
-            # tree. This allows us to know the exact position of the node.
             try:
                 updated_input = path.execute(previous_tree)
             except AccessFailure:
@@ -145,8 +128,6 @@ class Session:
                 source=source_code, tree=previous_tree
             )
 
-            # TODO: re-enable optimizations if it is viable to run
-            # them on the new tree/source code.
             source_code = self._apply_single(
                 updated_context,
                 source_code,

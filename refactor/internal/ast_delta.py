@@ -55,9 +55,7 @@ def _incomplete_if(condition: bool) -> None:
 
 
 def _change_if(condition: bool, *args: Any, **kwargs: Any) -> Iterator[ChangeSet]:
-    if condition:
-        yield ChangeSet(*args, **kwargs)
-        raise _Continue
+    pass
 
 
 def ast_delta(baseline: ast.AST, new_node: ast.AST) -> Iterator[ChangeSet]:
@@ -68,13 +66,6 @@ def ast_delta(baseline: ast.AST, new_node: ast.AST) -> Iterator[ChangeSet]:
 
     for field in baseline_type._fields:
         with suppress(_Continue):
-            # There are 3 AST field types:
-            #   - lists
-            #   - AST nodes (or None)
-            #   - atomic Python types (int, str, bytes, None, etc.)
-            #
-            # For the same type, if a field on a node is one of these
-            # the same has to be true for the other node.
 
             baseline_value, new_value = getattr(baseline, field), getattr(
                 new_node, field, _MISSING
@@ -118,7 +109,6 @@ def _ast_sequence_delta(
     base_sequence: list[Any] = getattr(baseline, field)
     new_sequence: list[Any] = getattr(new_node, field)
 
-    # TODO: distinguish insertions to the start and the end
     if len(base_sequence) != len(new_sequence):
         yield ChangeSet(ChangeType.FIELD_SIZE, baseline, new_node, on_field=field)
         return None

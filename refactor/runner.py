@@ -104,23 +104,7 @@ def run_files(
 
 
 def unbound_main(session: Session, argv: list[str] | None = None) -> int:
-    parser = ArgumentParser()
-    parser.add_argument("src", nargs="+", type=Path)
-    parser.add_argument("-a", "--apply", action="store_true", default=False)
-    parser.add_argument("-w", "--workers", type=int, default=_DEFAULT_WORKERS)
-    parser.add_argument("-d", "--enable-debug-mode", action="store_true", default=False)
-
-    options = parser.parse_args()
-    session.config.debug_mode = options.enable_debug_mode
-    files = chain.from_iterable(
-        expand_paths(source_dest) for source_dest in options.src
-    )
-    return run_files(
-        session,
-        files,
-        apply=options.apply,
-        workers=options.workers,
-    )
+    pass
 
 
 def run(*args, **kwargs) -> int:  # type: ignore

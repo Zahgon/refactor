@@ -17,7 +17,6 @@ class AccessFailure(Exception):
 
 @dataclass
 class Access(Generic[InputType, OutputType]):
-    """Represents a generic access on a node's field."""
 
     expected_type: type[Any]
 
@@ -36,7 +35,6 @@ class Access(Generic[InputType, OutputType]):
 
 @dataclass
 class FieldAccess(Access[ast.AST, Union[ast.AST, list[ast.AST]]]):
-    """A single-node field access."""
 
     field: str
 
@@ -51,7 +49,6 @@ class FieldAccess(Access[ast.AST, Union[ast.AST, list[ast.AST]]]):
 
 @dataclass
 class IndexAccess(Access[list[ast.AST], ast.AST]):
-    """Access to a sequence of nodes by an index."""
 
     index: int
 
@@ -127,16 +124,12 @@ class GraphPath:
             *shift_parent, shifter = shift.parts
             *common_parts, target_access = parts[: len(shift.parts)]
 
-            # This change does not affect us at all.
             if shift_parent != common_parts or not shift_offset:
                 continue
 
             assert isinstance(shifter, IndexAccess)
             assert isinstance(target_access, IndexAccess)
 
-            # This change might affect the future nodes in this path
-            # When the requested shift_offset is negative, it does affect us
-            # by the amount of offset
             if shifter.index + shift_offset >= target_access.index:
                 continue
 

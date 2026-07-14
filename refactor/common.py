@@ -19,8 +19,6 @@ PositionType = tuple[int, int, int, int]
 
 @dataclass
 class _FileInfo:
-    """Represents information regarding the source code (the
-    file it was read from, the encoding, etc.)"""
 
     path: Path | None = None
     encoding: str | None = None
@@ -86,7 +84,7 @@ def _type_checker(
         return result or any(binder(node_type) for binder in binders)
 
     def top_level_checker(node: Any) -> bool:
-        return checker(type(node))  # type: ignore
+        pass
 
     top_level_checker.fast_checker = checker
 
@@ -109,21 +107,13 @@ def compare_ast(left: ast.AST, right: ast.AST, /) -> bool:
 
 def _guarded(exc_type: type[BaseException], /, default: Any = None) -> Any:
     def outer(func):
-        @wraps(func)
-        def inner(*args, **kwargs):
-            try:
-                return func(*args, **kwargs)
-            except exc_type:
-                return default
-
-        return inner
+        pass
 
     return outer
 
 
 def _get_known_location_from_source(source: str, location: PositionType) -> str | None:
     start_line, start_col, end_line, end_col = location
-    # Python AST line numbers are 1-indexed
     start_line -= 1
     end_line -= 1
 
@@ -185,20 +175,14 @@ def find_closest(node: ast.AST, *targets: ast.AST) -> ast.AST:
     node_positions = position_for(node)
 
     def closest(target: ast.AST) -> tuple[int, ...]:
-        target_positions = position_for(target)
-        return tuple(
-            abs(target_position - node_position)
-            for target_position, node_position in zip(target_positions, node_positions)
-        )
+        pass
 
     sorted_targets = sorted(targets, key=closest)
     return sorted_targets[0]
 
 
 def extract_from_text(text: str) -> ast.AST:
-    """Extract the first AST node from the given ``text``'s
-    parsed AST."""
-    return ast.parse(text).body[0]
+    pass
 
 
 _POSITIONAL_ATTRIBUTES = (
@@ -224,110 +208,57 @@ def position_for(node: ast.AST) -> PositionType:
 
 
 def unpack_lhs(node: ast.AST) -> Iterator[str]:
-    """Unpack assignment targets to individual identifiers"""
-    if isinstance(node, (ast.List, ast.Tuple)):
-        for element in node.elts:
-            yield from unpack_lhs(element)
-    else:
-        yield ast.unparse(node)
+    pass
 
 
 def next_statement_of(node: ast.stmt, context: Context) -> ast.stmt | None:
-    """Get the statement that follows ``node`` in the same syntactical block."""
-    parent_field, parent = context.ancestry.infer(node)
-    if not parent_field is not None:
-        raise ValueError("condition failed: parent_field is not None")
-    if not parent is not None:
-        raise ValueError("condition failed: parent is not None")
-    parent_field_val = getattr(parent, parent_field)
-    if not isinstance(parent_field_val, list):
-        return None
-
-    index = parent_field_val.index(node)
-    try:
-        return parent_field_val[index + 1]
-    except IndexError:
-        return None
+    pass
 
 
 def walk_scope(node: ast.AST) -> Iterator[ast.AST]:
-    """Like regular :py:func:`ast.walk` but only walks within the
-    current scope."""
-    todo = deque(_walker(node))
-    while todo:
-        node = todo.popleft()
-        todo.extend(_walker(node, top_level=True))
-        yield node
+    pass
 
 
 @singledispatch
 def _walker(node: ast.AST, top_level: bool = False) -> Iterator[ast.AST]:
-    yield from ast.iter_child_nodes(node)
+    pass
 
 
-# TODO: Symbol table leaks assignment expressions to
-# the next suitable context if they are used within
-# comprehensions.
 @_walker.register(ast.Module)
 @_walker.register(ast.SetComp)
 @_walker.register(ast.ListComp)
 @_walker.register(ast.DictComp)
 @_walker.register(ast.GeneratorExp)
 def _walk_ignore(node: ast.AST, top_level: bool = False) -> Iterator[ast.AST]:
-    if not top_level:
-        yield from ast.iter_child_nodes(node)
+    pass
 
 
 @_walker.register(ast.FunctionDef)
 @_walker.register(ast.AsyncFunctionDef)
 def _walk_func(node: ast.AST, top_level: bool = False) -> Iterator[ast.AST]:
-    if top_level:
-        yield from node.decorator_list
-        yield from node.args.defaults
-        yield from _walk_optional_list(node.args.kw_defaults)
-        yield from _walk_optional(node.returns)
-    else:
-        yield from _walk_args(node.args)
-        yield from node.body
+    pass
 
 
 @_walker.register(ast.Lambda)
 def _walk_lambda(node: ast.AST, top_level: bool = False) -> Iterator[ast.AST]:
-    if top_level:
-        yield from node.args.defaults
-        yield from _walk_optional_list(node.args.kw_defaults)
-    else:
-        yield from _walk_args(node.args)
-        yield node.body
+    pass
 
 
 @_walker.register(ast.ClassDef)
 def _walk_class(node: ast.AST, top_level: bool = False) -> Iterator[ast.AST]:
-    if top_level:
-        yield from node.decorator_list
-        yield from node.bases
-        yield from node.keywords
-    else:
-        yield from node.body
+    pass
 
 
 def _walk_args(node: ast.arguments) -> list[ast.arg]:
-    args = node.posonlyargs + node.args + node.kwonlyargs
-    if node.vararg:
-        args.append(node.vararg)
-    if node.kwarg:
-        args.append(node.kwarg)
-    return args
+    pass
 
 
 def _walk_optional_list(nodes: list[ast.AST | None]) -> Iterator[ast.AST]:
-    for node in nodes:
-        yield from _walk_optional(node)
+    pass
 
 
 def _walk_optional(node: ast.AST | None) -> Iterator[ast.AST]:
-    if node:
-        yield node
+    pass
 
 
 class _Singleton:
@@ -344,23 +275,10 @@ def _hint(handler: str, *args: Any, **kwargs: Any) -> Callable[[C], C]:
     """Internal hint function for global refactors."""
 
     def wrapper(obj: C) -> C:
-        return obj
+        pass
 
     return wrapper
 
 
 def _allow_asserts(func: Callable[..., T]) -> Callable[..., T]:
-    """Internal function to allow 'real' asserts in the Refactor core (so that even
-    if there are AssertionError's, they won't be hidden)."""
-
-    @wraps(func)
-    def inner(*args, **kwargs):
-        try:
-            return func(*args, **kwargs)
-        except AssertionError as exc:
-            raise RuntimeError(
-                "An internal problem occurred in the Refactor core. "
-                "Please report this on the issue tracker."
-            ) from exc
-
-    return inner
+    pass

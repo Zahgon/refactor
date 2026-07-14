@@ -29,11 +29,10 @@ __all__ = [
 
 
 class InvalidActionError(ValueError):
-    """An improper usage of an action."""
+    pass
 
 
 class BaseAction:
-    """A source code transformation action."""
 
     def apply(self, context: Context, source: str) -> str:
         """Takes the bound :py:class:`refactor.context.Context` and
@@ -111,14 +110,6 @@ class _ReplaceCodeSegmentAction(BaseAction):
 @_hint("deprecated_alias", "Action")
 @dataclass
 class LazyReplace(_ReplaceCodeSegmentAction, _LazyActionMixin[ast.AST, ast.AST]):
-    """Transforms the code segment of the given `node` with
-    the re-synthesized version :py:meth:`LazyReplace.build`'s
-    output.
-
-    .. note::
-        Subclasses of :py:class:`LazyReplace` must override
-        :py:meth:`LazyReplace.build`.
-    """
 
     def _get_segment_span(self, context: Context) -> PositionType:
         return position_for(self.node)
@@ -127,8 +118,6 @@ class LazyReplace(_ReplaceCodeSegmentAction, _LazyActionMixin[ast.AST, ast.AST])
         return context.unparse(self.build())
 
     def _stack_effect(self) -> tuple[ast.AST, int]:
-        # Replacing a statement with another one won't cause any shifts
-        # in the block.
         return (self.node, 0)
 
 
@@ -140,8 +129,6 @@ class Action(LazyReplace, _DeprecatedAliasMixin):
 @_hint("deprecated_alias", "ReplacementAction")
 @dataclass
 class Replace(LazyReplace):
-    """Transforms the code segment of the given `node` with
-    the re-synthesized version of `target`."""
 
     target: ast.AST
 
@@ -157,16 +144,6 @@ class ReplacementAction(Replace, _DeprecatedAliasMixin):
 @_hint("deprecated_alias", "NewStatementAction")
 @dataclass
 class LazyInsertAfter(_LazyActionMixin[ast.stmt, ast.stmt]):
-    """Inserts the re-synthesized version :py:meth:`LazyInsertAfter.build`'s
-    output right after the given `node`.
-
-    .. note::
-        Subclasses of :py:class:`LazyInsertAfter` must override
-        :py:meth:`LazyInsertAfter.build`.
-
-    .. note::
-        This action requires both the `node` and the built target to be statements.
-    """
 
     def apply(self, context: Context, source: str) -> str:
         lines = split_lines(source, encoding=context.file_info.get_encoding())
@@ -181,9 +158,6 @@ class LazyInsertAfter(_LazyActionMixin[ast.stmt, ast.stmt]):
         if lines[original_node_end].endswith(lines._newline_type):
             replacement[-1] += lines._newline_type
         else:
-            # If the original anchor's last line doesn't end with a newline,
-            # then we need to also prevent our new source from ending with
-            # a newline.
             replacement[0] = lines._newline_type + replacement[0]
 
         for line in reversed(replacement):
@@ -192,23 +166,11 @@ class LazyInsertAfter(_LazyActionMixin[ast.stmt, ast.stmt]):
         return lines.join()
 
     def _stack_effect(self) -> tuple[ast.AST, int]:
-        # Adding a statement right after the node will need to be reflected
-        # in the block.
         return (self.node, 1)
 
 
 @dataclass
 class LazyInsertBefore(_LazyActionMixin[ast.stmt, ast.stmt]):
-    """Inserts the re-synthesized version :py:meth:`LazyInsertBefore.build`'s
-    output right before the given `node`.
-
-    .. note::
-        Subclasses of :py:class:`LazyInsertBefore` must override
-        :py:meth:`LazyInsertBefore.build`.
-
-    .. note::
-        This action requires both the `node` and the built target to be statements.
-    """
 
     def apply(self, context: Context, source: str) -> str:
         lines = split_lines(source, encoding=context.file_info.get_encoding())
@@ -227,8 +189,6 @@ class LazyInsertBefore(_LazyActionMixin[ast.stmt, ast.stmt]):
         return lines.join()
 
     def _stack_effect(self) -> tuple[ast.AST, int]:
-        # Adding a statement right before the node will need to be reflected
-        # in the block.
         return (self.node, -1)
 
 
@@ -245,12 +205,6 @@ class NewStatementBeforeAction(LazyInsertBefore, _DeprecatedAliasMixin):
 @_hint("deprecated_alias", "TargetedNewStatementAction")
 @dataclass
 class InsertAfter(LazyInsertAfter):
-    """Inserts the re-synthesized version of given `target` right after
-    the given `node`.
-
-    .. note::
-        This action requires both the `node` and `target` to be a statements.
-    """
 
     target: ast.stmt
 
@@ -260,12 +214,6 @@ class InsertAfter(LazyInsertAfter):
 
 @dataclass
 class InsertBefore(LazyInsertBefore):
-    """Inserts the re-synthesized version of given `target` right after
-    the given `node`.
-
-    .. note::
-        This action requires both the `node` and `target` to be a statements.
-    """
 
     target: ast.stmt
 
@@ -296,15 +244,6 @@ class _Rename(Replace):
 
 @dataclass
 class Erase(_ReplaceCodeSegmentAction):
-    """Erases the given `node` statement from source code. Be careful when
-    using this action, as it can't remove required statements (e.g. if the `node`
-    is the only child statement of the parent node).
-
-    .. note::
-        If you want to quickly get rid of a statement without doing your own analysis
-        first (in order to determine whether it is required or not), you can use the
-        :py:class:`EraseOrReplace`.
-    """
 
     node: ast.stmt
 
@@ -334,8 +273,6 @@ class Erase(_ReplaceCodeSegmentAction):
             return ""
 
     def _stack_effect(self) -> tuple[ast.AST, int]:
-        # Erasing a single node mean positions of all the following statements will
-        # need to reduced by 1.
         return (self.node, -1)
 
     def _replace_input(self, node: ast.AST) -> Erase:
@@ -344,10 +281,6 @@ class Erase(_ReplaceCodeSegmentAction):
 
 @dataclass
 class EraseOrReplace(Erase):
-    """Erases the given `node` statement if it is not required (e.g. if it is not the
-    only child statement of the parent node). Otherwise replaces it with the re-synthesized
-    version of the given `target` statement (by default, it is ``pass``).
-    """
 
     target: ast.stmt = field(default_factory=ast.Pass)
 
